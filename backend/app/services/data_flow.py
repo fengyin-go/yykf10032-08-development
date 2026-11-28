@@ -4,10 +4,14 @@
 """
 from __future__ import annotations
 
+import sys
 from datetime import datetime, timedelta
 from typing import Any
 
-from app.store import store
+
+def _store():
+    # 动态解析当前数据仓库，与 BaseModuleService 保持 reload 后一致
+    return sys.modules["app.store"].store
 
 
 # =============================================================================
@@ -32,7 +36,7 @@ def flow_check_result_to_fault_report(check_result_entry: dict[str, Any]) -> dic
     if not is_abnormal:
         return None
 
-    fault_rows = store.rows("fault_report")
+    fault_rows = _store().rows("fault_report")
     new_id = max((int(row.get("id", 0)) for row in fault_rows), default=0) + 1
 
     # 从巡检记录提取故障信息
@@ -68,7 +72,7 @@ def flow_fault_to_repair_order(fault_entry: dict[str, Any]) -> dict[str, Any] | 
     if fault_entry.get("status") != "已确认":
         return None
 
-    repair_rows = store.rows("repair_order")
+    repair_rows = _store().rows("repair_order")
     new_id = max((int(row.get("id", 0)) for row in repair_rows), default=0) + 1
 
     now_str = datetime.now().strftime("%Y-%m-%d")
@@ -105,7 +109,7 @@ def flow_repair_to_spare_part(repair_entry: dict[str, Any]) -> dict[str, Any] | 
     if repair_entry.get("status") != "已完工":
         return None
 
-    spare_rows = store.rows("spare_part")
+    spare_rows = _store().rows("spare_part")
     # 找第一条「正常」状态的配件进行扣减
     target = None
     for row in spare_rows:
@@ -148,7 +152,7 @@ def flow_meter_to_energy_alarm(meter_entry: dict[str, Any]) -> dict[str, Any] | 
 
     # 在能耗分析中查找关联设备编号的记录
     meter_device = str(meter_entry.get("仪表编号", ""))
-    energy_rows = store.rows("energy_usage")
+    energy_rows = _store().rows("energy_usage")
 
     # 查找匹配设备编号的能耗记录
     matched = None
@@ -199,7 +203,7 @@ def flow_safety_to_maintain_task(safety_entry: dict[str, Any]) -> dict[str, Any]
     if safety_entry.get("status") != "已确认":
         return None
 
-    maintain_rows = store.rows("maintain_record")
+    maintain_rows = _store().rows("maintain_record")
     new_id = max((int(row.get("id", 0)) for row in maintain_rows), default=0) + 1
 
     now_str = datetime.now().strftime("%Y-%m-%d")
@@ -237,7 +241,7 @@ def flow_calibration_to_maintain_status(calibration_entry: dict[str, Any]) -> di
         return None
 
     cali_device = str(calibration_entry.get("设备编号", ""))
-    maintain_rows = store.rows("maintain_record")
+    maintain_rows = _store().rows("maintain_record")
 
     updated = None
     for row in maintain_rows:
@@ -270,7 +274,7 @@ def flow_check_result_to_patrol_task(check_result_entry: dict[str, Any]) -> dict
     if not task_name:
         return None
 
-    task_rows = store.rows("patrol_task")
+    task_rows = _store().rows("patrol_task")
     for row in task_rows:
         if str(row.get("巡检设备", "")) == task_name and row.get("status") == "巡检中":
             row["任务状态"] = "已完成"
@@ -298,7 +302,7 @@ def flow_repair_to_fault_fixed(repair_entry: dict[str, Any]) -> dict[str, Any] |
     if not fault_device:
         return None
 
-    fault_rows = store.rows("fault_report")
+    fault_rows = _store().rows("fault_report")
     for row in fault_rows:
         if str(row.get("故障设备", "")) == fault_device and row.get("status") == "已确认":
             row["status"] = "已修复"

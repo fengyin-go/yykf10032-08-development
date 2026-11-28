@@ -43,6 +43,7 @@
           <th v-for="column in meta.fields" :key="column">{{ column }}</th>
           <th>当前状态</th>
           <th>可执行动作</th>
+          <th v-if="isExternalRepair">分批验收</th>
         </tr>
       </thead>
       <tbody>
@@ -61,9 +62,14 @@
               {{ action }}
             </button>
           </td>
+          <td v-if="isExternalRepair">
+            <RouterLink class="link" :data-testid="`detail-${row.id}`" :to="`/external_repair/${row.id}/detail`">
+              查看分批验收详情
+            </RouterLink>
+          </td>
         </tr>
         <tr v-if="!rows.length">
-          <td :colspan="meta.fields.length + 2" class="empty-state">
+          <td :colspan="meta.fields.length + (isExternalRepair ? 3 : 2)" class="empty-state">
             暂无{{ meta.name }}数据，可先登记{{ meta.entity }}
           </td>
         </tr>
@@ -140,6 +146,7 @@ const MODULE_NAME_MAP: Record<string, string> = Object.fromEntries(
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
+const isExternalRepair = props.moduleKey === 'external_repair'
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
